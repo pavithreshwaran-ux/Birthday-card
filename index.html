@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Happy Birthday!</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#ff6b81;
+      --muted:#cbd5e1;
+    }
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{
+      background: radial-gradient(1200px 700px at 10% 10%, rgba(255,107,129,0.08), transparent),
+                  radial-gradient(700px 400px at 90% 90%, rgba(99,102,241,0.06), transparent),
+                  var(--bg);
+      display:flex;align-items:center;justify-content:center;padding:24px;
+      color:var(--muted);
+    }
+
+    .card{
+      width:min(940px,96vw);
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      border-radius:18px;
+      padding:32px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      position:relative;
+      overflow:hidden;
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap:24px;
+      align-items:center;
+    }
+
+    .left{
+      padding:12px 20px;
+    }
+    h1{
+      margin:0 0 8px 0;
+      color: white;
+      font-size: clamp(20px, 3.2vw, 36px);
+      letter-spacing: -0.02em;
+    }
+    .typing{
+      font-weight:600;
+      color:var(--accent);
+      display:inline-block;
+      min-height:28px;
+    }
+    p.lead{
+      margin:12px 0 18px 0;
+      color:var(--muted);
+      line-height:1.5;
+      font-size:15px;
+    }
+
+    .btn{
+      display:inline-flex;gap:10px;align-items:center;
+      background:linear-gradient(90deg,var(--accent),#ff9aa2);
+      color:white;padding:10px 14px;border-radius:10px;border:none;
+      cursor:pointer;font-weight:600;box-shadow:0 8px 18px rgba(255,107,129,0.14);
+    }
+
+    .right{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:12px;padding:12px;
+    }
+    .photo{
+      width:310px;height:310px;border-radius:14px;background:
+        linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03);
+      display:flex;align-items:center;justify-content:center;position:relative;
+      overflow:hidden;
+    }
+    .photo .placeholder{
+      font-size:14px;color:var(--muted);text-align:center;padding:14px;
+    }
+
+    /* floating hearts */
+    .hearts{
+      position:absolute;inset:0;pointer-events:none;
+    }
+    .heart{
+      position:absolute;width:18px;height:18px;transform:translate(-50%,-50%) scale(0);
+      opacity:0.95;
+      animation:floatUp 3.8s linear forwards;
+    }
+    @keyframes floatUp{
+      0%{ transform:translate(-50%,-50%) scale(0); opacity:0;}
+      10%{ transform:translate(-50%,-50%) scale(1); opacity:1;}
+      100%{ transform: translate(calc(-50% + -30px), -200px) scale(0.6); opacity:0;}
+    }
+
+    /* confetti canvas covers entire card */
+    canvas.confetti{
+      position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;
+    }
+
+    footer{
+      grid-column:1 / -1; text-align:center;margin-top:8px;color:#94a3b8;font-size:13px;
+    }
+
+    /* small responsive */
+    @media (max-width:860px){
+      .card{grid-template-columns:1fr; padding:20px;}
+      .right{order:-1}
+      .photo{width:80%;height:220px}
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <canvas class="confetti" id="confettiCanvas"></canvas>
+    <div class="left">
+      <h1>Happy Birthday, <span id="namePlace">NAME_HERE</span> 🎉</h1>
+      <div class="typing" id="typingLine"></div>
+      <p class="lead" id="leadText">Press the button to reveal a special message and some confetti. You can replace the message in the code with your own words — make it personal!</p>
+      <div style="margin-top:14px;">
+        <button class="btn" id="revealBtn">Reveal surprise ✨</button>
+      </div>
+      <div style="margin-top:18px;">
+        <small style="color:#9aa7bf">Tip: Replace <code>NAME_HERE</code> and the message inside the script to personalize.</small>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="photo" id="photo">
+        <div class="placeholder">Add a photo by editing the HTML or keep it as a mystery!</div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button id="heartBtn" class="btn" style="background:linear-gradient(90deg,#7c3aed,#22c1c3)">Send hearts ♥</button>
+        <button id="muteBtn" class="btn" style="background:linear-gradient(90deg,#334155,#475569)">Play tune ♪</button>
+      </div>
+    </div>
+
+    <div class="hearts" id="hearts"></div>
+    <footer>Made with care by your secret (but awesome) friend.</footer>
+  </div>
+
+  <script>
+    /* ---------- EDIT THESE ---------- */
+    const CRUSH_NAME = "Aisha"; // change this to your crush's name
+    const personalMessage = "Hey! Hope your day is filled with smiles, cake, and tiny moments that become big memories. Wishing you the best year ahead ✨"; 
+    /* -------------------------------- */
+
+    // put name into header
+    document.getElementById('namePlace').textContent = CRUSH_NAME;
+
+    // typing effect for short line
+    const typingLine = document.getElementById('typingLine');
+    const textToType = `To ${CRUSH_NAME}, with warm wishes —`;
+    let i=0;
+    function typeTick(){
+      if(i <= textToType.length){
+        typingLine.textContent = textToType.slice(0,i);
+        i++;
+        setTimeout(typeTick, 45);
+      }
+    }
+    typeTick();
+
+    // reveal button actions: show message and trigger confetti + tune
+    document.getElementById('revealBtn').addEventListener('click', () => {
+      showPersonalMessage();
+      launchConfetti();
+      playShortMelody();
+    });
+
+    function showPersonalMessage(){
+      const lead = document.getElementById('leadText');
+      lead.textContent = personalMessage;
+    }
+
+    /* ---------- Confetti (canvas) ---------- */
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, confettiPieces = [];
+
+    function resizeCanvas(){
+      W = canvas.width = canvas.offsetWidth;
+      H = canvas.height = canvas.offsetHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function ConfettiPiece(){
+      this.x = Math.random()*W;
+      this.y = Math.random()*H - H;
+      this.size = 6 + Math.random()*8;
+      this.speed = 1 + Math.random()*3;
+      this.angle = Math.random()*Math.PI*2;
+      this.spin = (Math.random()*0.06) - 0.03;
+      this.color = `hsl(${Math.floor(Math.random()*360)} 90% 60%)`;
+    }
+    ConfettiPiece.prototype.update = function(){ this.y += this.speed; this.angle += this.spin; this.x += Math.sin(this.angle)*0.7; if(this.y>H+20) this.y=-20; };
+    ConfettiPiece.prototype.draw = function(){
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+      ctx.fillStyle = this.color;
+      ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size*0.6);
+      ctx.restore();
+    }
+
+    function createConfetti(n){
+      confettiPieces = [];
+      for(let j=0;j<n;j++) confettiPieces.push(new ConfettiPiece());
+    }
+    function renderConfetti(){
+      ctx.clearRect(0,0,W,H);
+      for(const p of confettiPieces){ p.update(); p.draw(); }
+      requestAnimationFrame(renderConfetti);
+    }
+
+    function launchConfetti(){
+      createConfetti(140);
+      // keep confetti for 6 seconds then fade
+      setTimeout(()=> confettiPieces = [], 6000);
+    }
+    renderConfetti();
+
+    /* ---------- Floating hearts ---------- */
+    const heartsRoot = document.getElementById('hearts');
+    function spawnHeart(xPercent){
+      const el = document.createElement('div');
+      el.className = 'heart';
+      const hue = 330 + Math.random()*30;
+      el.style.background = `radial-gradient(circle at 30% 30%, rgb(255,255,255,0.85), hsl(${hue} 80% 60%))`;
+      // use SVG heart shape
+      el.innerHTML = `<svg viewBox="0 0 32 29" width="22" height="20" style="display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.25))"><path fill="white" d="M23.6 0C20.9 0 18.6 1.7 17.6 4.1 16.6 1.7 14.3 0 11.6 0 7 0 3.8 3.6 3.8 8.2c0 8.6 12.6 14.5 13.3 14.9.5.3 1.2.3 1.7 0 .7-.4 13.3-6.3 13.3-14.9C28.2 3.6 25 0 20.4 0z"/></svg>`;
+      // position
+      const left = (xPercent !== undefined) ? xPercent : (10 + Math.random()*80);
+      el.style.left = left + '%';
+      el.style.top = (80 + Math.random()*10) + '%';
+      heartsRoot.appendChild(el);
+      // remove after animation
+      setTimeout(()=> el.remove(), 4200);
+    }
+
+    document.getElementById('heartBtn').addEventListener('click', ()=>{
+      // spawn many hearts quickly
+      for(let k=0;k<18;k++){
+        setTimeout(()=> spawnHeart(10 + Math.random()*80), k*120);
+      }
+    });
+
+    /* ---------- Simple melody using WebAudio API ---------- */
+    let audioCtx = null;
+    function playShortMelody(){
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = audioCtx;
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.value = 0.12;
+      master.connect(ctx.destination);
+
+      // notes in frequencies (a simple happy arpeggio)
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5,E5,G5,C6
+      let t = 0;
+      for(let i=0;i<notes.length;i++){
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = notes[i];
+        const g = ctx.createGain();
+        g.gain.value = 0;
+        o.connect(g);
+        g.connect(master);
+        o.start(now + t);
+        // envelope
+        g.gain.linearRampToValueAtTime(0.12, now + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + t + 0.45);
+        o.stop(now + t + 0.5);
+        t += 0.32;
+      }
+    }
+
+    document.getElementById('muteBtn').addEventListener('click', () => playShortMelody());
+
+    // small friendly UX: also click photo to spawn hearts at center
+    document.getElementById('photo').addEventListener('click', (e)=>{
+      const rect = e.currentTarget.getBoundingClientRect();
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      for(let j=0;j<10;j++) setTimeout(()=> spawnHeart(pct + (Math.random()*10-5)), j*110);
+    });
+
+    // auto-trigger a little confetti and tune once (not too loud) to preview
+    setTimeout(()=> { launchConfetti(); }, 1100);
+  </script>
+</body>
+</html>
